@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — Kitaabo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<!-- Firebase (client SDK, modular v10) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, browserSessionPersistence }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  // TODO: replace with your Firebase project config (Firebase console → Project settings)
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "kitaabo-app.firebaseapp.com",
+    projectId: "kitaabo-app",
+    storageBucket: "kitaabo-app.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  let auth;
+  try {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+  } catch (e) {
+    console.warn("Firebase not configured yet — fill in firebaseConfig in signin.html to enable real auth.", e);
+  }
+
+  window.__kitaaboLogin = async function(email, password, remember){
+    if (!auth) { showError("Firebase isn't configured yet. Add your project keys in signin.html."); return; }
+    try {
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      showSuccess(cred.user);
+    } catch (err) {
+      showError(mapFirebaseError(err.code));
+    }
+  };
+
+  window.__kitaaboGoogleLogin = async function(){
+    if (!auth) { showError("Firebase isn't configured yet. Add your project keys in signin.html."); return; }
+    try {
+      const provider = new GoogleAuthProvider();
+      const cred = await signInWithPopup(auth, provider);
+      showSuccess(cred.user);
+    } catch (err) {
+      showError(mapFirebaseError(err.code));
+    }
+  };
+
+  function mapFirebaseError(code){
+    const map = {
+      'auth/invalid-credential':'Incorrect email or password.',
+      'auth/user-not-found':'No account found with that email.',
+      'auth/wrong-password':'Incorrect password.',
+      'auth/too-many-requests':'Too many attempts. Try again shortly.',
+      'auth/invalid-email':'That email address looks invalid.'
+    };
+    return map[code] || 'Something went wrong. Please try again.';
+  }
+  window.showError = function(msg){
+    const el = document.getElementById('formError');
+    el.textContent = msg; el.style.display = 'block';
+    gsap.fromTo(el, {x:-6}, {x:0, duration:.4, ease:'elastic.out(1,.3)'});
+  };
+  window.showSuccess = function(user){
+    const el = document.getElementById('formError');
+    el.style.display='none';
+    document.getElementById('submitBtn').textContent = 'Welcome back →';
+    console.log('Signed in as', user.email);
+    // window.location.href = 'dashboard.html';
+  };
+</script>
+<style>
+  :root{
+    --navy:#152238; --navy-soft:#4A5670; --green:#1BA672; --green-deep:#0E7C56;
+    --border:#E7EBF2; --bg-soft:#F6F8FB;
+    --tint-blue:#EAF2FF; --tint-green:#E7FBF2;
+    --font-head:'Sora',sans-serif; --font-body:'Inter',sans-serif;
+    --shadow-lift:0 30px 60px -25px rgba(21,34,56,.28);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{ font-family:var(--font-body); color:var(--navy); cursor:none; min-height:100vh; }
+  @media (max-width:900px){ body{ cursor:auto; } }
+  a{ color:inherit; text-decoration:none; }
+  h1,h2{ font-family:var(--font-head); font-weight:700; letter-spacing:-.02em; }
+
+  .cursor-dot,.cursor-ring{ position:fixed; top:0; left:0; pointer-events:none; z-index:9999; border-radius:50%; transform:translate(-50%,-50%); }
+  .cursor-dot{ width:6px; height:6px; background:var(--green); }
+  .cursor-ring{ width:30px; height:30px; border:1.4px solid var(--navy); opacity:.5; transition:width .25s,height .25s,border-color .25s,background .25s; }
+  .cursor-ring.hover{ width:56px; height:56px; background:rgba(27,166,114,.12); border-color:var(--green); opacity:1; }
+  @media (max-width:900px){ .cursor-dot,.cursor-ring{ display:none; } }
+
+  .screen{ display:grid; grid-template-columns:1fr 1fr; min-height:100vh; }
+  @media (max-width:900px){ .screen{ grid-template-columns:1fr; } }
+
+  .side{ background:linear-gradient(150deg,#152238,#0E1826); position:relative; overflow:hidden; padding:50px; display:flex; flex-direction:column; justify-content:space-between; }
+  .side::before{ content:''; position:absolute; width:480px; height:480px; border-radius:50%; background:radial-gradient(circle,rgba(27,166,114,.25),transparent 70%); top:-140px; right:-160px; }
+  .side::after{ content:''; position:absolute; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle,rgba(46,107,224,.2),transparent 70%); bottom:-100px; left:-100px; }
+  .side .logo{ display:flex; align-items:center; gap:10px; position:relative; z-index:2; }
+  .logo-mark{ width:36px; height:36px; border-radius:11px; background:linear-gradient(135deg,var(--green),#0D6B4B); display:flex; align-items:center; justify-content:center; }
+  .logo-text{ color:#fff; font-family:var(--font-head); font-weight:800; font-size:19px; }
+  .side-quote{ position:relative; z-index:2; }
+  .side-quote p{ color:#fff; font-family:var(--font-head); font-size:26px; font-weight:600; line-height:1.4; max-width:420px; }
+  .side-quote span{ color:#8CE0BC; font-size:13.5px; display:block; margin-top:16px; }
+  .side-stats{ display:flex; gap:36px; position:relative; z-index:2; }
+  .side-stats div b{ color:#fff; font-family:var(--font-head); font-size:26px; display:block; }
+  .side-stats div span{ color:#8B96AE; font-size:11.5px; }
+
+  .formside{ display:flex; align-items:center; justify-content:center; padding:40px; }
+  .form-box{ width:100%; max-width:380px; opacity:0; transform:translateY(20px); }
+  .form-box .eyebrow{ font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--green-deep); margin-bottom:10px; display:block; }
+  .form-box h1{ font-size:30px; margin-bottom:8px; }
+  .form-box .sub{ color:var(--navy-soft); font-size:14px; margin-bottom:30px; }
+
+  .field{ margin-bottom:16px; }
+  .field label{ font-size:12.5px; font-weight:600; margin-bottom:7px; display:block; }
+  .input-wrap{ position:relative; }
+  .input-wrap input{ width:100%; border:1.6px solid var(--border); border-radius:12px; padding:13px 14px; font-family:var(--font-body); font-size:14.5px; outline:none; transition:border-color .25s, box-shadow .25s; }
+  .input-wrap input:focus{ border-color:var(--green); box-shadow:0 0 0 4px rgba(27,166,114,.12); }
+  .toggle-pw{ position:absolute; right:12px; top:50%; transform:translateY(-50%); cursor:pointer; }
+
+  .row-between{ display:flex; justify-content:space-between; align-items:center; margin:4px 0 22px; font-size:13px; }
+  .remember{ display:flex; align-items:center; gap:8px; color:var(--navy-soft); }
+  .remember input{ accent-color:var(--green); }
+  .forgot{ color:var(--green-deep); font-weight:600; }
+
+  #formError{ display:none; background:#FDEDEC; color:#B3261E; font-size:13px; padding:11px 14px; border-radius:10px; margin-bottom:16px; }
+
+  .btn{ width:100%; font-family:var(--font-body); font-weight:600; font-size:14.5px; padding:14px; border-radius:12px; border:none; cursor:pointer; transition:transform .3s cubic-bezier(.2,.9,.3,1), box-shadow .3s, background .25s; }
+  .btn-primary{ background:var(--navy); color:#fff; }
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:var(--shadow-lift); }
+  .btn-primary:active{ transform:translateY(0) scale(.98); }
+
+  .divider{ display:flex; align-items:center; gap:12px; margin:22px 0; color:var(--navy-soft); font-size:12px; }
+  .divider::before,.divider::after{ content:''; flex:1; height:1px; background:var(--border); }
+
+  .btn-outline{ width:100%; display:flex; align-items:center; justify-content:center; gap:10px; border:1.6px solid var(--border); background:#fff; border-radius:12px; padding:12px; font-size:13.5px; font-weight:600; cursor:pointer; margin-bottom:10px; transition:border-color .25s, transform .3s; }
+  .btn-outline:hover{ border-color:var(--navy); transform:translateY(-1px); }
+
+  .footline{ text-align:center; margin-top:26px; font-size:13.5px; color:var(--navy-soft); }
+  .footline a{ color:var(--green-deep); font-weight:600; }
+</style>
+</head>
+<body>
+
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<div class="screen">
+  <div class="side">
+    <div class="logo">
+      <div class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 014 18.5v-13z" fill="#fff" opacity=".95"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 001.5-1.5v-13z" fill="#fff" opacity=".7"/></svg></div>
+      <div class="logo-text">Kitaabo</div>
+    </div>
+    <div class="side-quote">
+      <p>"Sold my entire first-year book set in two days. No haggling, no middlemen."</p>
+      <span>— Aditya Sharma, Delhi University</span>
+    </div>
+    <div class="side-stats">
+      <div><b>48K+</b><span>Students onboard</span></div>
+      <div><b>120+</b><span>Campuses live</span></div>
+      <div><b>₹1.2Cr</b><span>Saved by students</span></div>
+    </div>
+  </div>
+
+  <div class="formside">
+    <div class="form-box" id="formBox">
+      <span class="eyebrow">Welcome back</span>
+      <h1>Sign in to Kitaabo</h1>
+      <p class="sub">New here? <a href="signup.html" style="color:var(--green-deep);font-weight:600;" data-hover>Create an account</a></p>
+
+      <div id="formError"></div>
+
+      <form id="loginForm" onsubmit="return false;">
+        <div class="field">
+          <label>Email address</label>
+          <div class="input-wrap"><input type="email" id="email" placeholder="you@university.edu" required data-hover></div>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" placeholder="••••••••" required data-hover>
+            <svg class="toggle-pw" id="togglePw" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--navy-soft)" stroke-width="1.7" data-hover><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+        </div>
+        <div class="row-between">
+          <label class="remember"><input type="checkbox" id="remember" checked> Remember me</label>
+          <a href="forgot-password.html" class="forgot" data-hover>Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary magnetic" id="submitBtn" data-hover>Sign In</button>
+      </form>
+
+      <div class="divider">or continue with</div>
+      <button class="btn-outline" id="googleBtn" data-hover>
+        <svg width="17" height="17" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.2 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1C3.4 21.3 7.4 24 12 24z"/><path fill="#FBBC05" d="M5.4 14.4c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.9H1.4C.5 8.6 0 10.5 0 12.2s.5 3.6 1.4 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3C17.9 1.2 15.2 0 12 0 7.4 0 3.4 2.7 1.4 6.9l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>
+        Continue with Google
+      </button>
+
+      <p class="footline">By continuing you agree to Kitaabo's <a href="#" data-hover>Terms</a> &amp; <a href="#" data-hover>Privacy Policy</a>.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const dot=document.getElementById('cursorDot'), ring=document.getElementById('cursorRing');
+  let mx=0,my=0,rx=0,ry=0;
+  window.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; dot.style.left=mx+'px'; dot.style.top=my+'px'; });
+  (function loop(){ rx+=(mx-rx)*.18; ry+=(my-ry)*.18; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(loop); })();
+  document.querySelectorAll('[data-hover]').forEach(el=>{
+    el.addEventListener('mouseenter',()=>ring.classList.add('hover'));
+    el.addEventListener('mouseleave',()=>ring.classList.remove('hover'));
+  });
+  document.querySelectorAll('.magnetic').forEach(el=>{
+    el.addEventListener('mousemove', e=>{
+      const r=el.getBoundingClientRect();
+      el.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.12}px, ${(e.clientY-r.top-r.height/2)*.25}px)`;
+    });
+    el.addEventListener('mouseleave', ()=>{ el.style.transform='translate(0,0)'; });
+  });
+
+  gsap.to('#formBox', { opacity:1, y:0, duration:.9, ease:'power3.out', delay:.1 });
+
+  document.getElementById('togglePw').addEventListener('click', ()=>{
+    const pw = document.getElementById('password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', ()=>{
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const remember = document.getElementById('remember').checked;
+    if (!email || !password) { showError('Please fill in both fields.'); return; }
+    window.__kitaaboLogin(email, password, remember);
+  });
+  document.getElementById('googleBtn').addEventListener('click', ()=> window.__kitaaboGoogleLogin());
+</script>
+</body>
+</html>
